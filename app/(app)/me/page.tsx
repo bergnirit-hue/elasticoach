@@ -13,6 +13,9 @@ import { DailyPlanCard } from "./DailyPlanCard";
 import { BEFORE_PHOTOS_BUCKET } from "./photo";
 import { PendingInvites } from "./PendingInvites";
 import { toPendingInvite, type InviteRow } from "@/lib/invites";
+import { otherUnseenDates, placeInJournal } from "@/lib/feedback";
+import { DayFeedbackCard } from "./DayFeedbackCard";
+import type { ClientFeedback } from "./FeedbackNote";
 
 export default async function DayPage({
   searchParams,
@@ -35,6 +38,8 @@ export default async function DayPage({
     { data: measureRows },
     { data: measureForDay },
     { data: inviteRows },
+    { data: feedbackRows },
+    { data: unseenRows },
     planLoad,
   ] = await Promise.all([
       supabase.from("profiles").select("display_name").eq("id", user!.id).single(),
@@ -74,12 +79,41 @@ export default async function DayPage({
         )
         .eq("client_id", user!.id)
         .eq("status", "invited"),
+      // EC-16: the coach's feedback on this day (RLS: client_id = auth.uid()).
+      supabase
+        .from("coach_feedback")
+        .select(
+          "id, coach_id, client_id, date, meal_key, body, seen_at, coach:profiles!coach_feedback_coach_id_fkey(display_name)",
+        )
+        .eq("client_id", user!.id)
+        .eq("date", date)
+        .order("created_at", { ascending: true }),
+      // EC-16: other days that still have unseen feedback.
+      supabase
+        .from("coach_feedback")
+        .select("date")
+        .eq("client_id", user!.id)
+        .is("seen_at", null)
+        .neq("date", date)
+        .order("date", { ascending: false })
+        .limit(50),
       loadDailyPlan(supabase, user!.id, date),
     ]);
 
   const invites = ((inviteRows ?? []) as unknown as InviteRow[]).map(
     toPendingInvite,
   );
+
+  type FeedbackRow = Omit<ClientFeedback, "coach_name"> & {
+    coach: { display_name: string | null } | null;
+  };
+  const feedback: ClientFeedback[] = (
+    (feedbackRows ?? []) as unknown as FeedbackRow[]
+  ).map(({ coach, ...row }) => ({ ...row, coach_name: coach?.display_name ?? null }));
+  // Whole-day notes go in the card at the top; meal / feelings notes go into the journal.
+  const dayNotes = placeInJournal(feedback, []).day;
+  const journalFeedback = feedback.filter((f) => !dayNotes.includes(f));
+  const unseenElsewhere = otherUnseenDates(unseenRows ?? [], date);
 
   type MeasureRow = {
     date: string;
@@ -150,6 +184,12 @@ export default async function DayPage({
         </Link>
       </div>
 
+      <DayFeedbackCard
+        key={`feedback-${date}`}
+        dayNotes={dayNotes}
+        otherDates={unseenElsewhere}
+      />
+
       <WaterPanel
         key={`water-${date}`}
         date={date}
@@ -168,6 +208,7 @@ export default async function DayPage({
         key={`journal-${date}`}
         date={date}
         initial={normalizeJournal(day?.journal)}
+        feedback={journalFeedback}
       />
 
       <WorkoutList userId={user!.id} date={date} initial={workouts ?? []} />
