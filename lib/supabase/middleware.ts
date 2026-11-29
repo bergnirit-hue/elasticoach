@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/invite-link";
 
 /**
  * Refreshes the Supabase session cookie on every request and guards routes:
@@ -38,17 +39,20 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthRoute =
     pathname.startsWith("/login") || pathname.startsWith("/auth");
+  // EC-48: the invite link page handles the signed-out case itself (it sends
+  // the visitor to /login?next=/join/<code>), so it must not be bounced here.
+  const isPublicRoute = pathname.startsWith("/join/");
 
-  if (!user && !isAuthRoute) {
+  if (!user && !isAuthRoute && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
   if (user && pathname === "/login") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/me";
-    return NextResponse.redirect(url);
+    // Already signed in: honour a safe `next` (e.g. an invite link) or go home.
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+    return NextResponse.redirect(new URL(next, request.nextUrl.origin));
   }
 
   return supabaseResponse;
