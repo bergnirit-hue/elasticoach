@@ -157,7 +157,8 @@ describe("resolveStep / navigation", () => {
   it("hides the invite step when there is no pending invite", () => {
     const s = complete({ completedAt: null });
     expect(visibleSteps(s)).not.toContain("invite");
-    expect(resolveStep("invite", s, V)).toBe("photo");
+    // e.g. a refresh on ?step=invite after the last invite was answered
+    expect(resolveStep("invite", s, V)).toBe("done");
     expect(nextStep("photo", s)).toBe("done");
     expect(prevStep("done", s)).toBe("photo");
   });
@@ -221,6 +222,7 @@ describe("parseProfileAnswers", () => {
     ["goal_weight", "1000"],
     ["start_date", "29/11/2026"],
     ["start_date", "2026-13-45"],
+    ["start_date", "2026-02-31"],
     ["water_goal_ml", "0"],
     ["water_goal_ml", "99999"],
   ])("rejects %s = %j", (key, value) => {

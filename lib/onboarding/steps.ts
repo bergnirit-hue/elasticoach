@@ -150,6 +150,15 @@ export function resolveStep(
     return frontier;
   }
 
+  // A known step that is no longer shown (the invite step after every invite
+  // was answered): continue with the next visible step instead of jumping back.
+  if (requested && pending === null) {
+    const after = STEPS.slice(STEPS.indexOf(requested) + 1).find((st) =>
+      visible.includes(st),
+    );
+    if (after) return after;
+  }
+
   if (pending === null && !needsOnboarding(s, v)) return "exit";
   return frontier;
 }
@@ -201,6 +210,14 @@ export const PROFILE_LIMITS = {
   birthYearMin: 1920,
 } as const;
 
+/** A YYYY-MM-DD string that is a real calendar date (rejects 2026-02-31). */
+export function isRealDate(s: string): boolean {
+  if (!isValidYmd(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 function num(raw: unknown): number | null {
   const s = str(raw);
   if (!s) return null;
@@ -241,7 +258,7 @@ export function parseProfileAnswers(
   }
 
   const startDate = str(input.start_date);
-  if (!isValidYmd(startDate) || Number.isNaN(Date.parse(startDate))) {
+  if (!isRealDate(startDate)) {
     return { ok: false, error: "נא לבחור תאריך התחלה" };
   }
 
