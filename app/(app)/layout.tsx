@@ -19,9 +19,15 @@ export default async function AppLayout({
 
   if (!user) redirect("/login");
 
-  const { data: relationships } = await supabase
-    .from("coach_client")
-    .select("coach_id, client_id, status");
+  const [{ data: relationships }, { count: unseenFeedback }] = await Promise.all([
+    supabase.from("coach_client").select("coach_id, client_id, status"),
+    // EC-16: unseen coach feedback → a dot on the "my tracking" tab.
+    supabase
+      .from("coach_feedback")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", user.id)
+      .is("seen_at", null),
+  ]);
 
   const userIsCoach = isCoach((relationships ?? []) as Relationship[], user.id);
 
@@ -40,7 +46,7 @@ export default async function AppLayout({
           Elasticoach
         </Link>
         <div className="flex items-center gap-3">
-          <AppNav isCoach={userIsCoach} />
+          <AppNav isCoach={userIsCoach} unseenFeedback={unseenFeedback ?? 0} />
           <SignOutButton />
         </div>
       </header>

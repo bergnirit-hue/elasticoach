@@ -86,7 +86,7 @@ export default async function ClientDayPage({
       .limit(14),
     supabase
       .from("coach_feedback")
-      .select("id, coach_id, client_id, date, meal_key, body")
+      .select("id, coach_id, client_id, date, meal_key, body, seen_at")
       .eq("coach_id", user!.id)
       .eq("client_id", id)
       .eq("date", date)

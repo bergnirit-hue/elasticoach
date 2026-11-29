@@ -17,8 +17,9 @@ const card =
 /**
  * EC-16 — coach-side create/edit/delete of feedback on a client's day/meal.
  * Writes go directly through the browser Supabase client; RLS allows them only
- * for an actively-linked coach. The client's own display of feedback is a
- * separate, later integration (not in this component).
+ * for an actively-linked coach. The client sees it on /me (FeedbackNote) with a
+ * "חדש" badge; once they have seen it the coach sees "נקראה" here. Editing the
+ * body makes it new again (DB trigger, migration 0012).
  */
 export function CoachFeedback({
   coachId,
@@ -55,7 +56,7 @@ export function CoachFeedback({
         meal_key: toMealKey(target),
         body: text,
       })
-      .select("id, coach_id, client_id, date, meal_key, body")
+      .select("id, coach_id, client_id, date, meal_key, body, seen_at")
       .single();
     setBusy(false);
     if (!error && data) {
@@ -74,7 +75,12 @@ export function CoachFeedback({
     const text = cleanBody(editBody);
     if (!text) return;
     setItems((x) =>
-      x.map((i) => (i.id === f.id ? { ...i, body: text } : i)),
+      // The DB resets seen_at only when the body changes (0012); mirror that.
+      x.map((i) =>
+        i.id === f.id
+          ? { ...i, body: text, seen_at: text === f.body ? i.seen_at : null }
+          : i,
+      ),
     );
     setEditingId(null);
     await supabase
@@ -103,8 +109,13 @@ export function CoachFeedback({
               className="rounded-sm border border-line p-3 flex flex-col gap-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-pill bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                  {targetLabel(f.meal_key)}
+                <span className="flex items-center gap-2">
+                  <span className="rounded-pill bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                    {targetLabel(f.meal_key)}
+                  </span>
+                  {f.seen_at && (
+                    <span className="text-xs text-ink-soft">✓ נקראה</span>
+                  )}
                 </span>
                 {editingId !== f.id && (
                   <div className="flex gap-3 text-sm">

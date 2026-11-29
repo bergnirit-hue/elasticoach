@@ -13,6 +13,8 @@ import {
   type Mood,
 } from "./journal";
 import { SaveStatus, useAutosave } from "./useAutosave";
+import { placeInJournal } from "@/lib/feedback";
+import { FeedbackNote, type ClientFeedback } from "./FeedbackNote";
 
 const card = "rounded-card border border-line bg-surface shadow-card p-4 flex flex-col gap-3";
 const field = "rounded-sm border border-line bg-background p-2.5 text-start";
@@ -20,12 +22,17 @@ const field = "rounded-sm border border-line bg-background p-2.5 text-start";
 export function JournalPanel({
   date,
   initial,
+  feedback = [],
 }: {
   date: string;
   initial: Journal;
+  /** EC-16: the coach's meal / feelings notes for this day (whole-day notes live elsewhere). */
+  feedback?: ClientFeedback[];
 }) {
   const [journal, setJournal] = useState<Journal>(initial);
   const { state, schedule, flush } = useAutosave();
+  // Re-placed on every render, so a note follows its meal as the client edits.
+  const placed = placeInJournal(feedback, journal.meals);
 
   function update(next: Journal) {
     setJournal(next);
@@ -72,43 +79,58 @@ export function JournalPanel({
 
       <ul className="flex flex-col gap-2">
         {journal.meals.map((m) => (
-          <li key={m.id} className="flex flex-col gap-2 sm:flex-row">
-            <select
-              value={m.type}
-              onChange={(e) => {
-                patchMeal(m.id, { type: e.target.value as MealType });
-                void flush();
-              }}
-              aria-label="סוג ארוחה"
-              className={field}
-            >
-              {MEAL_TYPES.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              value={m.text}
-              maxLength={MAX_MEAL_TEXT}
-              onChange={(e) => patchMeal(m.id, { text: e.target.value })}
-              onBlur={() => void flush()}
-              placeholder="מה אכלת?"
-              aria-label="מה אכלת"
-              className={`${field} flex-1`}
-            />
-            <button
-              type="button"
-              onClick={() => removeMeal(m.id)}
-              className="rounded-sm border border-line px-3 py-2 text-sm"
-              aria-label="מחיקת ארוחה"
-            >
-              ✕
-            </button>
+          <li key={m.id} className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select
+                value={m.type}
+                onChange={(e) => {
+                  patchMeal(m.id, { type: e.target.value as MealType });
+                  void flush();
+                }}
+                aria-label="סוג ארוחה"
+                className={field}
+              >
+                {MEAL_TYPES.map((t) => (
+                  <option key={t.key} value={t.key}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={m.text}
+                maxLength={MAX_MEAL_TEXT}
+                onChange={(e) => patchMeal(m.id, { text: e.target.value })}
+                onBlur={() => void flush()}
+                placeholder="מה אכלת?"
+                aria-label="מה אכלת"
+                className={`${field} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={() => removeMeal(m.id)}
+                className="rounded-sm border border-line px-3 py-2 text-sm"
+                aria-label="מחיקת ארוחה"
+              >
+                ✕
+              </button>
+            </div>
+            {placed.afterMeal[m.id]?.map((f) => (
+              <FeedbackNote key={f.id} item={f} />
+            ))}
           </li>
         ))}
       </ul>
+
+      {placed.unmatched.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="משוב על ארוחות">
+          {placed.unmatched.map((f) => (
+            <li key={f.id}>
+              <FeedbackNote item={f} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <button
         type="button"
@@ -153,6 +175,9 @@ export function JournalPanel({
           className={field}
         />
       </label>
+      {placed.notes.map((f) => (
+        <FeedbackNote key={f.id} item={f} />
+      ))}
     </div>
   );
 }
