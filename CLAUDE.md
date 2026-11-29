@@ -37,6 +37,23 @@ When a decision changes, **update the Linear doc first (with a date), then this 
 
 ## Key decisions
 
+### 2026-11-29 — Onboarding is in the MVP (incl. health declaration)
+
+- **Coach invite link:** a coach shares a personal invite link/code; a client who opens it
+  signs up (magic link) and the `coach_client` link is created for them as `invited`, then
+  accepted by the client inside onboarding → `active`. Linking by email stays.
+- **Client first-run wizard:** on first login the client completes: display name → explicit,
+  **versioned** consent to collecting health data (stored: who, when, which version) → opening
+  questionnaire (age, start weight, goal, start date, water goal) → health declaration with a
+  digital signature (stored with version + date) → optional "before" photo. Until done, the
+  app routes to the wizard.
+- **Consent and health-declaration texts are DRAFTS**, clearly marked as such and versioned,
+  until the lawyer review (EC-5). When the final text arrives, the version is bumped and users
+  are asked to re-consent.
+- **Coach first-run checklist:** on the coach side — set rules → add meals → publish a menu →
+  invite a client, each step marked done from real data.
+- EC-27 (questionnaire + health declaration) moves from phase 5 into the MVP.
+
 ### 2026-11-03 — Client self-registration is in MVP; lead capture is optional
 
 - **Self-registration (MVP):** a client can sign up on their own and link to a coach
@@ -139,7 +156,8 @@ When a decision changes, **update the Linear doc first (with a date), then this 
    (rule-based, transparent)
 3. **Meal photo AI + macros**
 4. **Workouts & group challenges** (video uploads with size limit and auto-expiry)
-5. **Business:** white-label branding, onboarding + health declaration, subscriptions & payments
+5. **Business:** white-label branding, subscriptions & payments (onboarding + health declaration
+   moved to MVP on 2026-11-29)
 6. **Step counter** (native wrapper)
 
 **Legal & Compliance** — parallel, all phases.

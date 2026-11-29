@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isCoach, type Relationship } from "@/lib/roles";
+import { CURRENT_VERSIONS, loadOnboardingState } from "@/lib/onboarding/load";
+import { needsOnboarding } from "@/lib/onboarding/steps";
 import { resolveBrandFromEnv } from "@/lib/theme/brand";
 import { CoachBrandStyle } from "./CoachBrandStyle";
 import { AppNav } from "./_components/AppNav";
@@ -19,15 +21,25 @@ export default async function AppLayout({
 
   if (!user) redirect("/login");
 
-  const [{ data: relationships }, { count: unseenFeedback }] = await Promise.all([
-    supabase.from("coach_client").select("coach_id, client_id, status"),
-    // EC-16: unseen coach feedback → a dot on the "my tracking" tab.
-    supabase
-      .from("coach_feedback")
-      .select("id", { count: "exact", head: true })
-      .eq("client_id", user.id)
-      .is("seen_at", null),
-  ]);
+  // EC-27 gate: until onboarding is complete (incl. the CURRENT consent and
+  // health-declaration versions), every (app) page sends the user to the
+  // wizard. The wizard lives at /onboarding, outside this route group, so it is
+  // not gated itself; /login, /auth/* and /join/* are outside (app) too.
+  // Fails closed: if the state can't be read, the wizard handles the error.
+  const [onboarding, { data: relationships }, { count: unseenFeedback }] =
+    await Promise.all([
+      loadOnboardingState(supabase, user, { full: false }),
+      supabase.from("coach_client").select("coach_id, client_id, status"),
+      // EC-16: unseen coach feedback → a dot on the "my tracking" tab.
+      supabase
+        .from("coach_feedback")
+        .select("id", { count: "exact", head: true })
+        .eq("client_id", user.id)
+        .is("seen_at", null),
+    ]);
+  if (!onboarding || needsOnboarding(onboarding, CURRENT_VERSIONS)) {
+    redirect("/onboarding");
+  }
 
   const userIsCoach = isCoach((relationships ?? []) as Relationship[], user.id);
 
