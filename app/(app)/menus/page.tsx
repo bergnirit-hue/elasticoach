@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isCoach, type Relationship } from "@/lib/roles";
 import { hebrewLongDate } from "@/lib/date";
 import { loadCoachMenus } from "./data";
+import { EmptyState } from "../_components/EmptyState";
+import { PlateIcon } from "../_components/icons";
 
 export default async function MenusPage() {
   const supabase = await createClient();
@@ -12,11 +13,10 @@ export default async function MenusPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: rels } = await supabase
-    .from("coach_client")
-    .select("coach_id, client_id, status");
-  // Only a coach manages menus; a client has no business on this screen.
-  if (!isCoach((rels ?? []) as Relationship[], user.id)) redirect("/me");
+  // EC-49: no "is already a coach" gate here. A new coach builds a library and
+  // publishes a first menu BEFORE inviting anyone (the first-steps checklist
+  // order), and RLS (`menu_owner` / `meal_library_owner`) already limits every
+  // read and write to the signed-in user's own rows.
 
   const menus = await loadCoachMenus(supabase, user.id);
 
@@ -33,11 +33,20 @@ export default async function MenusPage() {
       </div>
 
       {menus.length === 0 ? (
-        <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center">
-          <p className="text-ink-soft">עדיין לא יצרת תפריטים.</p>
-          <Link href="/menus/new" className="mt-2 inline-block text-brand underline">
-            יצירת התפריט הראשון
-          </Link>
+        <div className="rounded-card border border-dashed border-line bg-surface">
+          <EmptyState
+            icon={<PlateIcon className="h-6 w-6" />}
+            title="עדיין לא יצרת תפריטים"
+            description="הצעד הבא: להוסיף מנות לספרייה ולפרסם תפריט ראשון. מנות חדשות נוספות ישירות מתוך בונה התפריט."
+            action={
+              <Link
+                href="/menus/new"
+                className="inline-block rounded-pill bg-brand px-4 py-2 text-sm font-medium text-on-brand"
+              >
+                יצירת התפריט הראשון
+              </Link>
+            }
+          />
         </div>
       ) : (
         <ul className="flex flex-col gap-2">

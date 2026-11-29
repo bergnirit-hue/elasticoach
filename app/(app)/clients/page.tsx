@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LinkClientForm } from "./LinkClientForm";
 import { EmptyState } from "../_components/EmptyState";
 import { ClientsIcon } from "../_components/icons";
+import { CoachChecklist } from "./_components/CoachChecklist";
 
 type LinkRow = {
   client_id: string;
@@ -38,6 +39,8 @@ export default async function ClientsPage() {
           למעקב שלי ←
         </Link>
       </div>
+
+      <CoachChecklist userId={user!.id} />
 
       {active.length === 0 ? (
         <EmptyState

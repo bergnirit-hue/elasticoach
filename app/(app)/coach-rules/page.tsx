@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import {
   EMPTY_RULES,
@@ -7,6 +8,8 @@ import {
 import { deleteClientOverride } from "./actions";
 import { RulesForm } from "./components/RulesForm";
 import { ScopeTabs, type ScopeOption } from "./components/ScopeTabs";
+import { EmptyState } from "../_components/EmptyState";
+import { ClipboardIcon } from "../_components/icons";
 
 export default async function CoachRulesPage({
   searchParams,
@@ -70,6 +73,22 @@ export default async function CoachRulesPage({
       </div>
 
       <ScopeTabs options={options} activeClientId={active?.id ?? null} />
+
+      {/* EC-49: no default rules yet = the coach's first setup step. */}
+      {!active && !defaults && (
+        <div className="rounded-card border border-dashed border-line bg-surface">
+          <EmptyState
+            icon={<ClipboardIcon className="h-6 w-6" />}
+            title="עדיין לא נשמרו כללי ברירת מחדל"
+            description="זה הצעד הראשון: ממלאים את הטופס שלמטה ושומרים (אפשר גם להשאיר שדות ריקים). אחר כך — הוספת מנות ופרסום תפריט."
+            action={
+              <Link href="/clients" className="text-sm text-brand underline">
+                לרשימת הצעדים הראשונים
+              </Link>
+            }
+          />
+        </div>
+      )}
 
       {active && (
         <h2 className="text-lg font-semibold">עקיפה עבור {active.name}</h2>
