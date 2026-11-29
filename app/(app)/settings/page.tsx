@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { isCoach, type Relationship } from "@/lib/roles";
 import { saveSettings } from "./actions";
 import { SaveButton } from "./SaveButton";
 import { WaterGoalField } from "./WaterGoalField";
@@ -15,14 +17,19 @@ export default async function SettingsPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: profile }, { data: settings }] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", user!.id).single(),
-    supabase
-      .from("user_settings")
-      .select("*")
-      .eq("user_id", user!.id)
-      .maybeSingle(),
-  ]);
+  const [{ data: profile }, { data: settings }, { data: rels }] =
+    await Promise.all([
+      supabase.from("profiles").select("display_name").eq("id", user!.id).single(),
+      supabase
+        .from("user_settings")
+        .select("*")
+        .eq("user_id", user!.id)
+        .maybeSingle(),
+      supabase.from("coach_client").select("coach_id, client_id, status"),
+    ]);
+  // EC-49: the coach tabs appear in the nav only after a first active client,
+  // so a user who wants to start coaching gets a way in from here.
+  const userIsCoach = isCoach((rels ?? []) as Relationship[], user!.id);
 
   return (
     <section className="flex flex-col gap-4">
@@ -128,6 +135,19 @@ export default async function SettingsPage() {
 
         <SaveButton />
       </form>
+
+      {!userIsCoach && (
+        <div className={card}>
+          <h2 className="font-bold">ליווי מתאמנות</h2>
+          <p className="text-sm text-ink-soft">
+            רוצה ללוות מתאמנות? ארבעה צעדים ראשונים: כללי מאמן, מנות, תפריט
+            והזמנה.
+          </p>
+          <Link href="/clients" className="text-sm text-brand underline">
+            לצעדים הראשונים למאמנת
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
