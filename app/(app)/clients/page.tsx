@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { LinkClientForm } from "./LinkClientForm";
+import { InviteLinkCard } from "./InviteLinkCard";
 import { EmptyState } from "../_components/EmptyState";
 import { ClientsIcon } from "../_components/icons";
 import { CoachChecklist } from "./_components/CoachChecklist";
@@ -79,6 +80,7 @@ export default async function ClientsPage() {
         </div>
       )}
 
+      <InviteLinkCard />
       <LinkClientForm />
     </section>
   );
