@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { coachChecklist } from "@/lib/coach-checklist";
-import { CHECKLIST_HIDDEN_COOKIE, loadChecklistFacts } from "./checklistData";
+import { checklistHiddenCookie, loadChecklistFacts } from "./checklistData";
 import { hideCoachChecklist, showCoachChecklist } from "./checklistActions";
 
 /**
@@ -23,7 +23,7 @@ export async function CoachChecklist({ userId }: { userId: string }) {
   const state = coachChecklist(facts);
   if (state.allDone) return null;
 
-  const hidden = (await cookies()).get(CHECKLIST_HIDDEN_COOKIE)?.value === userId;
+  const hidden = (await cookies()).has(checklistHiddenCookie(userId));
   if (hidden) {
     return (
       <form action={showCoachChecklist}>
@@ -52,7 +52,7 @@ export async function CoachChecklist({ userId }: { userId: string }) {
         <form action={hideCoachChecklist}>
           <button
             type="submit"
-            aria-label="הסתרת רשימת הצעדים הראשונים"
+            aria-describedby="coach-checklist-title"
             className="rounded-pill px-3 py-1 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             הסתר

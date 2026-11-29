@@ -4,8 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { today } from "@/lib/date";
 import type { ChecklistFacts } from "@/lib/coach-checklist";
 
-/** Cookie behind the checklist's "הסתר"; its value is the hiding user's id. */
-export const CHECKLIST_HIDDEN_COOKIE = "ec_coach_checklist_hidden";
+/**
+ * Cookie behind the checklist's "הסתר", one per user (keyed by id) so several
+ * accounts on the same browser each keep their own choice.
+ */
+export const checklistHiddenCookie = (userId: string) =>
+  `ec_coach_checklist_hidden_${userId}`;
 
 /**
  * EC-49 — read the facts behind the "צעדים ראשונים" checklist. Counts only
