@@ -26,10 +26,17 @@ export default async function AppLayout({
   // wizard. The wizard lives at /onboarding, outside this route group, so it is
   // not gated itself; /login, /auth/* and /join/* are outside (app) too.
   // Fails closed: if the state can't be read, the wizard handles the error.
-  const [onboarding, { data: relationships }] = await Promise.all([
-    loadOnboardingState(supabase, user, { full: false }),
-    supabase.from("coach_client").select("coach_id, client_id, status"),
-  ]);
+  const [onboarding, { data: relationships }, { count: unseenFeedback }] =
+    await Promise.all([
+      loadOnboardingState(supabase, user, { full: false }),
+      supabase.from("coach_client").select("coach_id, client_id, status"),
+      // EC-16: unseen coach feedback → a dot on the "my tracking" tab.
+      supabase
+        .from("coach_feedback")
+        .select("id", { count: "exact", head: true })
+        .eq("client_id", user.id)
+        .is("seen_at", null),
+    ]);
   if (!onboarding || needsOnboarding(onboarding, CURRENT_VERSIONS)) {
     redirect("/onboarding");
   }
@@ -51,7 +58,7 @@ export default async function AppLayout({
           Elasticoach
         </Link>
         <div className="flex items-center gap-3">
-          <AppNav isCoach={userIsCoach} />
+          <AppNav isCoach={userIsCoach} unseenFeedback={unseenFeedback ?? 0} />
           <SignOutButton />
         </div>
       </header>

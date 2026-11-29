@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { LinkClientForm } from "./LinkClientForm";
+import { InviteLinkCard } from "./InviteLinkCard";
 import { EmptyState } from "../_components/EmptyState";
 import { ClientsIcon } from "../_components/icons";
+import { CoachChecklist } from "./_components/CoachChecklist";
 
 type LinkRow = {
   client_id: string;
@@ -38,6 +40,8 @@ export default async function ClientsPage() {
           למעקב שלי ←
         </Link>
       </div>
+
+      <CoachChecklist userId={user!.id} />
 
       {active.length === 0 ? (
         <EmptyState
@@ -76,6 +80,7 @@ export default async function ClientsPage() {
         </div>
       )}
 
+      <InviteLinkCard />
       <LinkClientForm />
     </section>
   );

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isCoach, type Relationship } from "@/lib/roles";
 import { today } from "@/lib/date";
 import { MenuBuilder } from "../MenuBuilder";
 import { loadCoachLibrary, loadCoachClients } from "../data";
@@ -11,11 +10,7 @@ export default async function NewMenuPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-
-  const { data: rels } = await supabase
-    .from("coach_client")
-    .select("coach_id, client_id, status");
-  if (!isCoach((rels ?? []) as Relationship[], user.id)) redirect("/me");
+  // No "already a coach" gate (EC-49): see menus/page.tsx. RLS scopes all rows.
 
   const [library, clients] = await Promise.all([
     loadCoachLibrary(supabase, user.id),

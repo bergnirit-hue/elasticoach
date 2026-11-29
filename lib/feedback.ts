@@ -1,5 +1,5 @@
 /**
- * Coach feedback (EC-16) — pure helpers shared by the coach UI.
+ * Coach feedback (EC-16) — pure helpers shared by the coach and client UIs.
  *
  * A feedback row targets either the whole day (meal_key = null) or one eating
  * journal slot. The slot keys mirror the client's day tracker
@@ -13,6 +13,8 @@ export interface Feedback {
   date: string;
   meal_key: string | null;
   body: string;
+  /** When the client first saw it; null/absent = unseen ("חדש"). Migration 0012. */
+  seen_at?: string | null;
 }
 
 /** Eating journal slots a coach can comment on, in display order. */
@@ -68,4 +70,87 @@ export function groupByTarget(rows: Feedback[]): Record<string, Feedback[]> {
     (out[key] ??= []).push(row);
   }
   return out;
+}
+
+/**
+ * Browser event fired after feedback is marked seen (detail: { count }), so the
+ * nav's "new feedback" dot clears without re-rendering the layout.
+ */
+export const FEEDBACK_SEEN_EVENT = "elasticoach:feedback-seen";
+
+/** True while the client has not seen this note yet (shows the "חדש" badge). */
+export function isUnseen(row: Pick<Feedback, "seen_at">): boolean {
+  return row.seen_at == null;
+}
+
+/** Ids of the rows the client has not seen yet, in input order. */
+export function unseenIds(rows: Feedback[]): string[] {
+  return rows.filter(isUnseen).map((r) => r.id);
+}
+
+/**
+ * Feedback meal_key → the client journal's meal `type`
+ * (app/(app)/me/journal.ts). The keys match except the snack slot, which the
+ * journal calls "snack". "notes" is the feelings textarea, not a meal.
+ */
+const MEAL_KEY_TO_JOURNAL_TYPE: Record<string, string> = {
+  breakfast: "breakfast",
+  lunch: "lunch",
+  dinner: "dinner",
+  snacks: "snack",
+};
+
+export interface JournalPlacement<T extends Feedback = Feedback> {
+  /** Whole-day notes, shown at the top of the day. */
+  day: T[];
+  /** Meal notes keyed by the journal meal id they are shown after. */
+  afterMeal: Record<string, T[]>;
+  /** Notes on the feelings / hunger textarea. */
+  notes: T[];
+  /**
+   * Meal notes with no matching meal in the journal (the client removed or
+   * retyped it). Still shown, labeled, so no feedback is ever hidden.
+   */
+  unmatched: T[];
+}
+
+/**
+ * Decide where each feedback note sits in the client's journal. A meal note
+ * goes after the LAST journal meal of that type, so it reads after everything
+ * the client wrote for that meal. Order within each bucket is preserved.
+ */
+export function placeInJournal<T extends Feedback>(
+  rows: T[],
+  meals: { id: string; type: string }[],
+): JournalPlacement<T> {
+  const lastMealOfType: Record<string, string> = {};
+  for (const m of meals) lastMealOfType[m.type] = m.id;
+
+  const out: JournalPlacement<T> = { day: [], afterMeal: {}, notes: [], unmatched: [] };
+  for (const row of rows) {
+    const key = row.meal_key;
+    if (key === null || !isMealKey(key)) {
+      out.day.push(row);
+    } else if (key === "notes") {
+      out.notes.push(row);
+    } else {
+      const mealId = lastMealOfType[MEAL_KEY_TO_JOURNAL_TYPE[key]];
+      if (mealId) (out.afterMeal[mealId] ??= []).push(row);
+      else out.unmatched.push(row);
+    }
+  }
+  return out;
+}
+
+/**
+ * Distinct dates (newest first) that still have unseen feedback, excluding the
+ * day already on screen — for the "new feedback on other days" links.
+ */
+export function otherUnseenDates(
+  rows: { date: string }[],
+  currentDate: string,
+): string[] {
+  const dates = new Set<string>();
+  for (const r of rows) if (r.date !== currentDate) dates.add(r.date);
+  return [...dates].sort().reverse();
 }

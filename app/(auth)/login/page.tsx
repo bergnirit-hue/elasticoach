@@ -1,9 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { authCallbackUrl, nextCookie, safeNextPath } from "@/lib/invite-link";
 
+// useSearchParams needs a Suspense boundary for the static prerender.
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
+  // EC-48: `next` (e.g. /join/<code>) rides through the magic link to
+  // /auth/callback, which re-validates it before redirecting.
+  const next = safeNextPath(useSearchParams().get("next"));
+  const joining = next.startsWith("/join/");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -14,10 +29,15 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
+    // Backup for `next` in case the redirect allowlist strips the query.
+    document.cookie = nextCookie(next, window.location.protocol === "https:");
+
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        emailRedirectTo: authCallbackUrl(window.location.origin, next),
+      },
     });
 
     setLoading(false);
@@ -33,6 +53,13 @@ export default function LoginPage() {
         </h1>
         <p className="mt-1 text-sm text-ink-soft">ליווי תזונה ואימון</p>
       </header>
+
+      {joining && !sent && (
+        <p className="rounded-sm border border-line bg-surface p-4 text-center text-sm">
+          הוזמנת להצטרף לליווי. הזינו את המייל שלכם — נשלח קישור כניסה, ומיד
+          אחריו תוכלו לאשר את ההצטרפות.
+        </p>
+      )}
 
       {sent ? (
         <p className="rounded-sm border border-good bg-good/10 p-4 text-center text-sm">
