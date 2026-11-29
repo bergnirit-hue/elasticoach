@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isCoach, type Relationship } from "@/lib/roles";
+import { CURRENT_VERSIONS, loadOnboardingState } from "@/lib/onboarding/load";
+import { needsOnboarding } from "@/lib/onboarding/steps";
 import { resolveBrandFromEnv } from "@/lib/theme/brand";
 import { CoachBrandStyle } from "./CoachBrandStyle";
 import { AppNav } from "./_components/AppNav";
@@ -19,9 +21,18 @@ export default async function AppLayout({
 
   if (!user) redirect("/login");
 
-  const { data: relationships } = await supabase
-    .from("coach_client")
-    .select("coach_id, client_id, status");
+  // EC-27 gate: until onboarding is complete (incl. the CURRENT consent and
+  // health-declaration versions), every (app) page sends the user to the
+  // wizard. The wizard lives at /onboarding, outside this route group, so it is
+  // not gated itself; /login, /auth/* and /join/* are outside (app) too.
+  // Fails closed: if the state can't be read, the wizard handles the error.
+  const [onboarding, { data: relationships }] = await Promise.all([
+    loadOnboardingState(supabase, user, { full: false }),
+    supabase.from("coach_client").select("coach_id, client_id, status"),
+  ]);
+  if (!onboarding || needsOnboarding(onboarding, CURRENT_VERSIONS)) {
+    redirect("/onboarding");
+  }
 
   const userIsCoach = isCoach((relationships ?? []) as Relationship[], user.id);
 
