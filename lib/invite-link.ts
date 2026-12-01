@@ -102,7 +102,7 @@ export function loginUrlWithNext(next: string): string {
  * the callback URL with its `?next=` query, GoTrue falls back to the Site URL
  * and drops it. The login page also stores `next` in this short-lived cookie
  * (scoped to /auth/callback), and the callback uses it when the query is
- * missing. The magic link must be opened in the same browser anyway (PKCE).
+ * missing.
  */
 export const NEXT_COOKIE = "ec_next";
 
@@ -130,13 +130,27 @@ export function resolveCallbackNext(
 }
 
 /**
- * The magic link's `emailRedirectTo`: the auth callback, carrying a safe `next`
- * (omitted when it would just be the default `/me`).
+ * The magic link's `emailRedirectTo`: the auth callback, carrying a safe `next`.
+ * `next` is ALWAYS present: the email template appends `&token_hash=...` to this
+ * URL, which is only valid if it already has a query string.
  */
 export function authCallbackUrl(origin: string, next: unknown): string {
   const base = `${origin.replace(/\/+$/, "")}/auth/callback`;
-  const safe = safeNextPath(next);
-  return safe === "/me" ? base : `${base}?next=${encodeURIComponent(safe)}`;
+  return `${base}?next=${encodeURIComponent(safeNextPath(next))}`;
+}
+
+/** What a magic link carries: a device-independent hash, or a PKCE code. */
+export type LoginCredential = { kind: "token_hash" | "code"; value: string };
+
+/** Reads the credential from the callback query; `token_hash` wins over `code`. */
+export function parseLoginCredential(
+  params: URLSearchParams,
+): LoginCredential | null {
+  const hash = params.get("token_hash");
+  if (hash) return { kind: "token_hash", value: hash };
+  const code = params.get("code");
+  if (code) return { kind: "code", value: code };
+  return null;
 }
 
 /**

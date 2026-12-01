@@ -8,6 +8,7 @@ import {
   loginUrlWithNext,
   NEXT_COOKIE,
   nextCookie,
+  parseLoginCredential,
   resolveCallbackNext,
   normalizeInviteCode,
   originFromHeaders,
@@ -143,13 +144,30 @@ describe("EC-48 — next survives login → magic link → callback", () => {
     expect(safeNextPath(parsed.searchParams.get("next"))).toBe(`/join/${CODE}`);
   });
 
-  it("omits next when it is the default or unsafe", () => {
-    expect(authCallbackUrl("https://app.example", null)).toBe(
-      "https://app.example/auth/callback",
-    );
-    expect(authCallbackUrl("https://app.example/", "//evil.com")).toBe(
-      "https://app.example/auth/callback",
-    );
+  it("always has a query (the template appends &token_hash), default when unsafe", () => {
+    for (const n of [null, "/me", "//evil.com"]) {
+      expect(authCallbackUrl("https://app.example/", n)).toBe(
+        "https://app.example/auth/callback?next=%2Fme",
+      );
+    }
+  });
+
+  it("the email link built from it keeps both next and the token hash", () => {
+    const link = `${authCallbackUrl("https://app.example", `/join/${CODE}`)}&token_hash=pkce_abc`;
+    const q = new URL(link).searchParams;
+    expect(resolveCallbackNext(q.get("next"), undefined)).toBe(`/join/${CODE}`);
+    expect(parseLoginCredential(q)).toEqual({ kind: "token_hash", value: "pkce_abc" });
+  });
+});
+
+describe("magic link credential", () => {
+  const parse = (q: string) => parseLoginCredential(new URLSearchParams(q));
+
+  it("prefers token_hash, accepts code, rejects missing or empty", () => {
+    expect(parse("code=c&token_hash=h")).toEqual({ kind: "token_hash", value: "h" });
+    expect(parse("code=c")).toEqual({ kind: "code", value: "c" });
+    expect(parse("token_hash=&code=")).toBeNull();
+    expect(parse("")).toBeNull();
   });
 });
 
