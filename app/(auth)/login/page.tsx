@@ -17,7 +17,10 @@ export default function LoginPage() {
 function LoginForm() {
   // EC-48: `next` (e.g. /join/<code>) rides through the magic link to
   // /auth/callback, which re-validates it before redirecting.
-  const next = safeNextPath(useSearchParams().get("next"));
+  const params = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  // Set by /auth/callback when the link could not be turned into a session.
+  const linkFailed = params.get("error") === "auth";
   const joining = next.startsWith("/join/");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -53,6 +56,15 @@ function LoginForm() {
         </h1>
         <p className="mt-1 text-sm text-ink-soft">ליווי תזונה ואימון</p>
       </header>
+
+      {linkFailed && !sent && (
+        <p
+          role="alert"
+          className="rounded-sm border border-danger bg-danger/10 p-4 text-center text-sm"
+        >
+          הקישור לא תקין, כבר נוצל או שפג תוקפו. הזינו את המייל ונשלח קישור חדש.
+        </p>
+      )}
 
       {joining && !sent && (
         <p className="rounded-sm border border-line bg-surface p-4 text-center text-sm">
