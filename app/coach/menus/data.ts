@@ -7,8 +7,8 @@ import { isMissingClientColumn } from "./errors";
 
 /**
  * Server-side loaders for the coach menu builder (EC-40). All queries are
- * RLS-scoped to the signed-in coach by the `menu_owner` / `meal_library_owner`
- * policies, so passing the coach id is belt-and-suspenders, not the gate.
+ * RLS-scoped to programs the signed-in coach manages (EC-58), so passing the
+ * program id selects the program; RLS is the gate.
  */
 
 interface MealRow {
@@ -26,12 +26,12 @@ export interface LibraryByType {
 
 export async function loadCoachLibrary(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
 ): Promise<LibraryByType[]> {
   const { data } = await supabase
     .from("meal_library")
     .select("id, type, text, recipe_url")
-    .eq("coach_id", coachId)
+    .eq("program_id", programId)
     .order("type")
     .order("text");
 
@@ -58,12 +58,12 @@ export interface CoachMenuSummary {
 
 export async function loadCoachMenus(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
 ): Promise<CoachMenuSummary[]> {
   const { data } = await supabase
     .from("menu")
     .select("id, name, publish_date, menu_meal(meal_id)")
-    .eq("coach_id", coachId)
+    .eq("program_id", programId)
     .order("publish_date", { ascending: false });
 
   return ((data ?? []) as {
@@ -99,7 +99,7 @@ interface MenuEditRow {
 
 export async function loadMenuForEdit(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
   menuId: string,
 ): Promise<MenuForEdit | null> {
   // client_id exists only once migration 0010 is applied. Try to read it; if
@@ -107,7 +107,7 @@ export async function loadMenuForEdit(
   const withClient = await supabase
     .from("menu")
     .select("id, name, publish_date, client_id, menu_meal(meal_id)")
-    .eq("coach_id", coachId)
+    .eq("program_id", programId)
     .eq("id", menuId)
     .maybeSingle();
 
@@ -119,7 +119,7 @@ export async function loadMenuForEdit(
     const fallback = await supabase
       .from("menu")
       .select("id, name, publish_date, menu_meal(meal_id)")
-      .eq("coach_id", coachId)
+      .eq("program_id", programId)
       .eq("id", menuId)
       .maybeSingle();
     data = fallback.data as MenuEditRow | null;
@@ -135,7 +135,7 @@ export async function loadMenuForEdit(
   };
 }
 
-/** Active clients of the coach, for the "applies to" selector. */
+/** Clients actively enrolled in the program, for the "applies to" selector. */
 export interface CoachClientOption {
   id: string;
   name: string;
@@ -143,14 +143,12 @@ export interface CoachClientOption {
 
 export async function loadCoachClients(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
 ): Promise<CoachClientOption[]> {
   const { data } = await supabase
-    .from("coach_client")
-    .select(
-      "client_id, client:profiles!coach_client_client_id_fkey(display_name)",
-    )
-    .eq("coach_id", coachId)
+    .from("enrollments")
+    .select("client_id, client:profiles!enrollments_client_id_fkey(display_name)")
+    .eq("program_id", programId)
     .eq("status", "active");
 
   return (data ?? []).map((l) => ({

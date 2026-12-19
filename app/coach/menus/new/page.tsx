@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { today } from "@/lib/date";
 import { MenuBuilder } from "../MenuBuilder";
 import { loadCoachLibrary, loadCoachClients } from "../data";
+import { myProgramId } from "@/lib/programs";
 
 export default async function NewMenuPage() {
   const supabase = await createClient();
@@ -12,9 +13,10 @@ export default async function NewMenuPage() {
   if (!user) redirect("/login");
   // No "already a coach" gate (EC-49): see menus/page.tsx. RLS scopes all rows.
 
+  const programId = await myProgramId(supabase);
   const [library, clients] = await Promise.all([
-    loadCoachLibrary(supabase, user.id),
-    loadCoachClients(supabase, user.id),
+    loadCoachLibrary(supabase, programId),
+    loadCoachClients(supabase, programId),
   ]);
 
   return (

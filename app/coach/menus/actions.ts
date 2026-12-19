@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { myProgramId } from "@/lib/programs";
 import {
   menuClientId,
   menuDraftFromForm,
@@ -35,15 +36,16 @@ export async function saveMenu(
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const coachId = user.id;
+  const programId = await myProgramId(supabase);
 
   const menuIdRaw = formData.get("menu_id");
   const menuId =
     typeof menuIdRaw === "string" && menuIdRaw !== "" ? menuIdRaw : null;
 
-  // Known meal ids (this coach's library) + active clients, for validation.
+  // Known meal ids (the program's library) + enrolled clients, for validation.
   const [{ data: libRows }, clients] = await Promise.all([
-    supabase.from("meal_library").select("id, type, text").eq("coach_id", coachId),
-    loadCoachClients(supabase, coachId),
+    supabase.from("meal_library").select("id, type, text").eq("program_id", programId),
+    loadCoachClients(supabase, programId),
   ]);
   const libraryRows = (libRows ?? []) as {
     id: string;
@@ -74,12 +76,19 @@ export async function saveMenu(
     const drafted = new Map(
       menu.newMeals.map((m) => [
         mealKey(m.type, m.text),
-        { coach_id: coachId, type: m.type, text: m.text, recipe_url: m.recipeUrl },
+        {
+          coach_id: coachId,
+          program_id: programId,
+          type: m.type,
+          text: m.text,
+          recipe_url: m.recipeUrl,
+        },
       ]),
     );
 
     const toInsert: {
       coach_id: string;
+      program_id: string;
       type: string;
       text: string;
       recipe_url: string | null;
@@ -111,13 +120,14 @@ export async function saveMenu(
   const isAllClients = menu.appliesTo.kind === "all";
   const menuRow: Record<string, unknown> = {
     coach_id: coachId,
+    program_id: programId,
     name: menu.name,
     publish_date: menu.publishDate,
     client_id: menuClientId(menu.appliesTo),
     updated_at: new Date().toISOString(),
   };
 
-  const written = await writeMenuRow(supabase, coachId, menuId, menuRow, isAllClients);
+  const written = await writeMenuRow(supabase, programId, menuId, menuRow, isAllClients);
   if ("error" in written) return written.error;
   const savedMenuId = written.id;
 
@@ -157,7 +167,7 @@ type PgError = { code?: string; message?: string } | null;
  */
 async function writeMenuRow(
   supabase: Supabase,
-  coachId: string,
+  programId: string,
   menuId: string | null,
   menuRow: Record<string, unknown>,
   isAllClients: boolean,
@@ -168,7 +178,7 @@ async function writeMenuRow(
         .from("menu")
         .update(row)
         .eq("id", menuId)
-        .eq("coach_id", coachId);
+        .eq("program_id", programId);
       return { id: menuId, error };
     }
     const { data, error } = await supabase
@@ -192,7 +202,7 @@ async function writeMenuRow(
 }
 
 function menuWriteError(error: PgError): SaveMenuState {
-  // Unique (coach_id, name): a menu with this name already exists. Check this
+  // Unique (program_id, name): a menu with this name already exists. Check this
   // first so a real unique violation is never mistaken for a missing column.
   if (error?.code === "23505") {
     return { error: "כבר קיים תפריט בשם הזה" };
@@ -214,7 +224,8 @@ export async function deleteMenu(formData: FormData) {
   const menuId = formData.get("menu_id");
   if (typeof menuId !== "string" || menuId === "") return;
 
-  await supabase.from("menu").delete().eq("id", menuId).eq("coach_id", user.id);
+  const programId = await myProgramId(supabase);
+  await supabase.from("menu").delete().eq("id", menuId).eq("program_id", programId);
   revalidatePath("/coach/menus");
   redirect("/coach/menus");
 }

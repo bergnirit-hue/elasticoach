@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { myProgramId } from "@/lib/programs";
 import {
   EMPTY_RULES,
   getCoachRuleRows,
@@ -18,16 +19,11 @@ export default async function CoachRulesPage({
 }) {
   const { client } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const programId = await myProgramId(supabase);
   const { data: links } = await supabase
-    .from("coach_client")
-    .select(
-      "client_id, client:profiles!coach_client_client_id_fkey(display_name)",
-    )
-    .eq("coach_id", user!.id)
+    .from("enrollments")
+    .select("client_id, client:profiles!enrollments_client_id_fkey(display_name)")
+    .eq("program_id", programId)
     .eq("status", "active");
 
   const clients = (links ?? []).map((l) => ({
@@ -37,9 +33,9 @@ export default async function CoachRulesPage({
         ?.display_name ?? "מתאמן/ת",
   }));
 
-  // Only an actively linked client can be selected; anything else = default.
+  // Only an actively enrolled client can be selected; anything else = default.
   const active = clients.find((c) => c.id === client) ?? null;
-  const rows = await getCoachRuleRows(supabase, user!.id, active?.id);
+  const rows = await getCoachRuleRows(supabase, programId, active?.id);
   const defaults = rows.find((r) => r.client_id === null) ?? null;
   const override = active
     ? (rows.find((r) => r.client_id === active.id) ?? null)

@@ -9,14 +9,14 @@ import {
   type CoachRulesRow,
 } from "@/lib/coach-rules";
 
-const COACH = "coach";
+const PROGRAM = "program";
 const CLIENT = "client-a";
 const OTHER_CLIENT = "client-b";
 
 function row(
   over: Partial<CoachRulesRow> & { client_id: string | null },
 ): CoachRulesRow {
-  return { ...EMPTY_RULES, id: crypto.randomUUID(), coach_id: COACH, ...over };
+  return { ...EMPTY_RULES, id: crypto.randomUUID(), program_id: PROGRAM, coach_id: "coach", ...over };
 }
 
 describe("resolveEffectiveRules", () => {
@@ -29,11 +29,11 @@ describe("resolveEffectiveRules", () => {
   });
 
   it("returns empty rules when nothing is set", () => {
-    expect(resolveEffectiveRules([], COACH, CLIENT)).toEqual(EMPTY_RULES);
+    expect(resolveEffectiveRules([], PROGRAM, CLIENT)).toEqual(EMPTY_RULES);
   });
 
   it("uses the coach default when the client has no override", () => {
-    const r = resolveEffectiveRules([base], COACH, CLIENT);
+    const r = resolveEffectiveRules([base], PROGRAM, CLIENT);
     expect(r.water_goal_ml).toBe(2000);
     expect(r.allowed_meal_types).toEqual(["breakfast", "dinner"]);
   });
@@ -44,7 +44,7 @@ describe("resolveEffectiveRules", () => {
       water_goal_ml: 3000,
       forbidden_meal_tags: ["gluten"],
     });
-    const r = resolveEffectiveRules([base, override], COACH, CLIENT);
+    const r = resolveEffectiveRules([base, override], PROGRAM, CLIENT);
     expect(r.water_goal_ml).toBe(3000); // overridden
     expect(r.protein_goal_g).toBe(100); // inherited
     expect(r.forbidden_meal_tags).toEqual(["gluten"]); // only in override
@@ -55,7 +55,7 @@ describe("resolveEffectiveRules", () => {
     const override = row({ client_id: CLIENT, weekly_workout_goal: 0 });
     const withDefault = { ...base, weekly_workout_goal: 4 };
     expect(
-      resolveEffectiveRules([withDefault, override], COACH, CLIENT)
+      resolveEffectiveRules([withDefault, override], PROGRAM, CLIENT)
         .weekly_workout_goal,
     ).toBe(0);
   });
@@ -64,7 +64,7 @@ describe("resolveEffectiveRules", () => {
     const withTags = { ...base, forbidden_meal_tags: ["dairy"] };
     const override = row({ client_id: CLIENT, forbidden_meal_tags: [] });
     expect(
-      resolveEffectiveRules([withTags, override], COACH, CLIENT)
+      resolveEffectiveRules([withTags, override], PROGRAM, CLIENT)
         .forbidden_meal_tags,
     ).toEqual([]);
   });
@@ -72,15 +72,15 @@ describe("resolveEffectiveRules", () => {
   it("ignores another client's override and another coach's rows", () => {
     const others = [
       row({ client_id: OTHER_CLIENT, water_goal_ml: 9999 }),
-      row({ client_id: null, coach_id: "someone-else", water_goal_ml: 1 }),
+      row({ client_id: null, program_id: "another-program", water_goal_ml: 1 }),
     ];
-    const r = resolveEffectiveRules([base, ...others], COACH, CLIENT);
+    const r = resolveEffectiveRules([base, ...others], PROGRAM, CLIENT);
     expect(r.water_goal_ml).toBe(2000);
   });
 
   it("without a client, resolves to the default only", () => {
     const override = row({ client_id: CLIENT, water_goal_ml: 3000 });
-    expect(resolveEffectiveRules([base, override], COACH).water_goal_ml).toBe(2000);
+    expect(resolveEffectiveRules([base, override], PROGRAM).water_goal_ml).toBe(2000);
   });
 });
 

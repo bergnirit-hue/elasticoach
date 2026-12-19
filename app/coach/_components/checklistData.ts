@@ -13,9 +13,8 @@ export const checklistHiddenCookie = (userId: string) =>
 
 /**
  * EC-49 — read the facts behind the "צעדים ראשונים" checklist. Counts only
- * (head requests, no rows), through RLS with the coach's own session: the
- * owner policies on coach_rules / meal_library / menu / coach_client already
- * limit each count to this coach; the coach_id filter is belt-and-suspenders.
+ * (head requests, no rows), through RLS with the coach's own session. Rules,
+ * meals and menus are counted in her program (EC-58); client links by coach.
  *
  * Returns null if any read fails, so the caller shows nothing rather than a
  * checklist built on a guess.
@@ -23,21 +22,22 @@ export const checklistHiddenCookie = (userId: string) =>
 export async function loadChecklistFacts(
   supabase: SupabaseClient,
   coachId: string,
+  programId: string,
 ): Promise<ChecklistFacts | null> {
   const [rules, meals, menus, links] = await Promise.all([
     supabase
       .from("coach_rules")
       .select("id", { count: "exact", head: true })
-      .eq("coach_id", coachId)
+      .eq("program_id", programId)
       .is("client_id", null),
     supabase
       .from("meal_library")
       .select("id", { count: "exact", head: true })
-      .eq("coach_id", coachId),
+      .eq("program_id", programId),
     supabase
       .from("menu")
       .select("id", { count: "exact", head: true })
-      .eq("coach_id", coachId)
+      .eq("program_id", programId)
       .lte("publish_date", today()),
     supabase
       .from("coach_client")

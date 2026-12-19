@@ -42,6 +42,31 @@ export const MEAL_TYPE_LABELS: Record<MealType, string> = {
   snack: "ארוחת ביניים",
 };
 
+/**
+ * EC-58 — the ONE place meal kinds are defined. Two levels:
+ *  - MealType (above): a dish in a menu / the library, e.g. "lunch-carb".
+ *  - MealSlot (below): a meal of the day as the client logs it in her journal
+ *    (EC-14). Lunch is one slot made of several meal types.
+ * The coach rules, the journal and coach feedback all derive from these.
+ */
+export const MEAL_SLOTS = [
+  { key: "breakfast", label: "בוקר" },
+  { key: "lunch", label: "צהריים" },
+  { key: "dinner", label: "ערב" },
+  { key: "snack", label: "ביניים" },
+] as const;
+
+export type MealSlot = (typeof MEAL_SLOTS)[number]["key"];
+
+/** Which journal slot each menu meal type is eaten in. */
+export const SLOT_OF_TYPE: Record<MealType, MealSlot> = {
+  breakfast: "breakfast",
+  "lunch-carb": "lunch",
+  "lunch-protein": "lunch",
+  dinner: "dinner",
+  snack: "snack",
+};
+
 /** A meal as stored in the library. Macros are optional. */
 export interface Meal {
   id: string;

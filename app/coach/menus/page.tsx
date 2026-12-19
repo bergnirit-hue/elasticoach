@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hebrewLongDate } from "@/lib/date";
 import { loadCoachMenus } from "./data";
+import { myProgramId } from "@/lib/programs";
 import { EmptyState } from "@/app/_shell/components/EmptyState";
 import { PlateIcon } from "@/app/_shell/components/icons";
 
@@ -15,10 +16,10 @@ export default async function MenusPage() {
 
   // EC-49: no "is already a coach" gate here. A new coach builds a library and
   // publishes a first menu BEFORE inviting anyone (the first-steps checklist
-  // order), and RLS (`menu_owner` / `meal_library_owner`) already limits every
-  // read and write to the signed-in user's own rows.
+  // order), and RLS limits every read and write to programs she manages.
+  // Her default program is created on first use (EC-58).
 
-  const menus = await loadCoachMenus(supabase, user.id);
+  const menus = await loadCoachMenus(supabase, await myProgramId(supabase));
 
   return (
     <section className="flex flex-col gap-4">

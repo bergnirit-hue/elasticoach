@@ -6,6 +6,8 @@
  * (app/client/DayTracker.tsx) so feedback lines up with what the client sees.
  */
 
+import { MEAL_SLOTS as JOURNAL_SLOTS, type MealSlot } from "@/lib/menus/types";
+
 export interface Feedback {
   id: string;
   coach_id: string;
@@ -17,12 +19,20 @@ export interface Feedback {
   seen_at?: string | null;
 }
 
+/**
+ * Stored feedback key of each journal slot. Same as the slot, except snacks:
+ * feedback rows already store "snacks" (the first day view's key), so it stays.
+ */
+const FEEDBACK_KEY_OF_SLOT: Record<MealSlot, string> = {
+  breakfast: "breakfast",
+  lunch: "lunch",
+  dinner: "dinner",
+  snack: "snacks",
+};
+
 /** Eating journal slots a coach can comment on, in display order. */
 export const MEAL_SLOTS: { key: string; label: string }[] = [
-  { key: "breakfast", label: "בוקר" },
-  { key: "lunch", label: "צהריים" },
-  { key: "dinner", label: "ערב" },
-  { key: "snacks", label: "ביניים" },
+  ...JOURNAL_SLOTS.map((s) => ({ key: FEEDBACK_KEY_OF_SLOT[s.key], label: s.label })),
   { key: "notes", label: "תחושות, רעב ושובע" },
 ];
 
@@ -93,12 +103,9 @@ export function unseenIds(rows: Feedback[]): string[] {
  * (app/client/journal.ts). The keys match except the snack slot, which the
  * journal calls "snack". "notes" is the feelings textarea, not a meal.
  */
-const MEAL_KEY_TO_JOURNAL_TYPE: Record<string, string> = {
-  breakfast: "breakfast",
-  lunch: "lunch",
-  dinner: "dinner",
-  snacks: "snack",
-};
+const MEAL_KEY_TO_JOURNAL_TYPE: Record<string, string> = Object.fromEntries(
+  JOURNAL_SLOTS.map((s) => [FEEDBACK_KEY_OF_SLOT[s.key], s.key]),
+);
 
 export interface JournalPlacement<T extends Feedback = Feedback> {
   /** Whole-day notes, shown at the top of the day. */

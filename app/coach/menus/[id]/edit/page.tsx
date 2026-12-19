@@ -7,6 +7,7 @@ import {
   loadMenuForEdit,
 } from "../../data";
 import { deleteMenu } from "../../actions";
+import { myProgramId } from "@/lib/programs";
 
 export default async function EditMenuPage({
   params,
@@ -21,10 +22,11 @@ export default async function EditMenuPage({
   if (!user) redirect("/login");
   // No "already a coach" gate (EC-49): see menus/page.tsx. RLS scopes all rows.
 
+  const programId = await myProgramId(supabase);
   const [menu, library, clients] = await Promise.all([
-    loadMenuForEdit(supabase, user.id, id),
-    loadCoachLibrary(supabase, user.id),
-    loadCoachClients(supabase, user.id),
+    loadMenuForEdit(supabase, programId, id),
+    loadCoachLibrary(supabase, programId),
+    loadCoachClients(supabase, programId),
   ]);
   if (!menu) notFound();
 
