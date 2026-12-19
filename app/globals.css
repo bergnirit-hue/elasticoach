@@ -182,3 +182,210 @@ h1, h2, h3, .font-display {
     scroll-behavior: auto !important;
   }
 }
+
+/* =========================================================================
+   Accessibility widget (AccessibilityWidget.tsx). User choices are set as
+   data-* attributes on <html> and stored in localStorage only.
+   ========================================================================= */
+
+/* Text size — everything is rem-based, so scaling the root scales the app. */
+html[data-a11y-text="1"] { font-size: 112.5%; }
+html[data-a11y-text="2"] { font-size: 125%; }
+html[data-a11y-text="3"] { font-size: 150%; }
+
+/* High contrast — redefine tokens (beats dark mode and a coach's brand). */
+html:root[data-a11y-contrast="on"] {
+  --brand: #005466;
+  --brand-2: #1e1b7a;
+  --on-brand: #ffffff;
+  --brand-strong: #003a47;
+  --brand-soft: #e3eef0;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --ink: #000000;
+  --ink-soft: #1f1f1f;
+  --line: #000000;
+  --water: #005a7a;
+  --water-soft: #e2eef3;
+  --good: #0a5c3c;
+  --success: #0a5c3c;
+  --warning: #7a4500;
+  --danger: #a1121f;
+  --info: #005a7a;
+  --coral: #a1121f;
+  --gold: #7a5a00;
+  --shadow-card: none;
+  --shadow-pop: none;
+  color-scheme: light;
+}
+html[data-a11y-contrast="on"] .bg-clip-text {
+  background: none !important;
+  color: var(--ink) !important;
+}
+html[data-a11y-contrast="on"] :where(button, input, select, textarea) {
+  border-color: var(--line);
+}
+
+/* Highlight links */
+html[data-a11y-links="on"] a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px;
+  background-color: #fff3a3 !important;
+  color: #000 !important;
+  outline: 1px solid #000;
+}
+
+/* Stop animations — same as prefers-reduced-motion, on demand. */
+html[data-a11y-motion="off"] *,
+html[data-a11y-motion="off"] *::before,
+html[data-a11y-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Readable font — plain sans-serif (Hebrew-capable) with roomier spacing. */
+html[data-a11y-font="readable"] body,
+html[data-a11y-font="readable"] body * {
+  font-family: Arial, "Arial Hebrew", "Noto Sans Hebrew", system-ui, sans-serif !important;
+  letter-spacing: 0.02em !important;
+  word-spacing: 0.08em;
+}
+html[data-a11y-font="readable"] body {
+  line-height: 1.7;
+}
+
+/* Widget itself. inset-inline-end = left side in RTL. On phones it sits
+   above the fixed bottom tab bar. */
+.ec-a11y {
+  position: fixed;
+  inset-inline-end: 1rem;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+@media (min-width: 40rem) {
+  .ec-a11y { bottom: 1rem; }
+}
+.ec-a11y-trigger {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--brand-strong);
+  color: var(--on-brand);
+  box-shadow: 0 0 0 2px var(--surface), var(--shadow-pop);
+  cursor: pointer;
+}
+.ec-a11y-trigger:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-pill);
+}
+.ec-a11y-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(21rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 10rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.ec-a11y-panel h2:focus { outline: none; }
+.ec-a11y-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.ec-a11y-icon-btn {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ec-a11y-icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ec-a11y-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.ec-a11y-toggle[aria-checked="true"] {
+  border-color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+/* Switch track + knob; knob moves toward inline-end when on (RTL-aware). */
+.ec-a11y-switch {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  transition: background 0.15s ease;
+}
+.ec-a11y-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-start: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink-soft);
+  transition: inset-inline-start 0.15s ease;
+}
+.ec-a11y-toggle[aria-checked="true"] .ec-a11y-switch {
+  border-color: var(--brand-strong);
+  background: var(--brand-strong);
+}
+.ec-a11y-toggle[aria-checked="true"] .ec-a11y-switch::after {
+  inset-inline-start: 1.125rem;
+  background: #fff;
+}
+.ec-a11y-reset {
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ec-a11y-reset:disabled { opacity: 0.45; cursor: not-allowed; }
+@media print {
+  .ec-a11y { display: none; }
+}
