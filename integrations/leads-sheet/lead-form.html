@@ -1,0 +1,141 @@
+<!--
+  Elasticoach lead form → Google Sheet.
+  Paste this whole snippet into a "Custom HTML" block on the site (WordPress).
+  CONFIG: set data-endpoint below to your Apps Script Web app URL (ends in /exec).
+  Optional: data-source names the page/campaign; it lands in the "source" column.
+-->
+<form class="ec-lead-form" dir="rtl" lang="he" novalidate
+      data-endpoint="PASTE_YOUR_WEB_APP_URL_HERE"
+      data-source="website">
+  <div class="ec-field">
+    <label for="ec-lead-name">שם מלא *</label>
+    <input id="ec-lead-name" name="name" type="text" maxlength="100" autocomplete="name" required>
+  </div>
+  <div class="ec-field">
+    <label for="ec-lead-contact">טלפון או אימייל *</label>
+    <input id="ec-lead-contact" name="contact" type="text" maxlength="100" autocomplete="tel" dir="ltr" required>
+  </div>
+  <div class="ec-field">
+    <label for="ec-lead-message">הודעה</label>
+    <textarea id="ec-lead-message" name="message" rows="4" maxlength="2000"></textarea>
+  </div>
+  <!-- Honeypot: hidden from people, bots fill it. Do not remove. -->
+  <div class="ec-hp" aria-hidden="true">
+    <label for="ec-lead-website">Website</label>
+    <input id="ec-lead-website" name="website" type="text" tabindex="-1" autocomplete="off">
+  </div>
+  <button type="submit">שליחה</button>
+  <p class="ec-status" role="status" aria-live="polite"></p>
+</form>
+
+<style>
+  .ec-lead-form { display: grid; gap: 12px; max-width: 480px; font-family: inherit; }
+  .ec-lead-form .ec-field { display: grid; gap: 4px; }
+  .ec-lead-form input, .ec-lead-form textarea {
+    font: inherit; padding: 10px; border: 1px solid #999; border-radius: 8px;
+  }
+  .ec-lead-form [aria-invalid="true"] { border-color: #b00020; }
+  .ec-lead-form button { font: inherit; padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+  .ec-lead-form button[disabled] { opacity: .6; cursor: wait; }
+  .ec-lead-form .ec-status { margin: 0; min-height: 1.5em; }
+  .ec-lead-form .ec-status.is-error { color: #b00020; }
+  .ec-lead-form .ec-status.is-success { color: #1b5e20; }
+  .ec-lead-form .ec-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+</style>
+
+<script>
+(function () {
+  var MESSAGES = {
+    name_required: 'נא למלא שם.',
+    contact_required: 'נא למלא טלפון או אימייל.',
+    contact_invalid: 'הטלפון או האימייל לא נראים תקינים.',
+    name_too_long: 'השם ארוך מדי.',
+    contact_too_long: 'פרטי הקשר ארוכים מדי.',
+    message_too_long: 'ההודעה ארוכה מדי (עד 2000 תווים).',
+    source_too_long: 'שגיאה בהגדרות הטופס.',
+    not_configured: 'הטופס עדיין לא מחובר. נסו שוב מאוחר יותר.',
+    network: 'לא הצלחנו לשלוח. בדקו את החיבור ונסו שוב.',
+    server_error: 'משהו השתבש אצלנו. נסו שוב בעוד רגע.'
+  };
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var PHONE_RE = /^\+?[\d\s\-().]+$/;
+
+  function validContact(v) {
+    if (EMAIL_RE.test(v)) return true;
+    if (!PHONE_RE.test(v)) return false;
+    var d = v.replace(/\D/g, '').length;
+    return d >= 9 && d <= 15;
+  }
+
+  function validate(lead) {
+    if (!lead.name) return { code: 'name_required', field: 'name' };
+    if (!lead.contact) return { code: 'contact_required', field: 'contact' };
+    if (!validContact(lead.contact)) return { code: 'contact_invalid', field: 'contact' };
+    if (lead.name.length > 100) return { code: 'name_too_long', field: 'name' };
+    if (lead.contact.length > 100) return { code: 'contact_too_long', field: 'contact' };
+    if (lead.message.length > 2000) return { code: 'message_too_long', field: 'message' };
+    return null;
+  }
+
+  document.querySelectorAll('form.ec-lead-form').forEach(function (form) {
+    if (form.dataset.ecBound) return;
+    form.dataset.ecBound = '1';
+    var status = form.querySelector('.ec-status');
+    var button = form.querySelector('button[type="submit"]');
+
+    function show(kind, text) {
+      status.className = 'ec-status is-' + kind;
+      status.textContent = text;
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      form.querySelectorAll('[aria-invalid]').forEach(function (el) {
+        el.removeAttribute('aria-invalid');
+      });
+
+      var endpoint = (form.dataset.endpoint || '').trim();
+      var lead = {
+        name: form.elements.name.value.trim(),
+        contact: form.elements.contact.value.trim(),
+        message: form.elements.message.value.trim(),
+        source: form.dataset.source || location.pathname,
+        website: form.elements.website.value
+      };
+
+      if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(endpoint)) {
+        show('error', MESSAGES.not_configured);
+        return;
+      }
+      var error = validate(lead);
+      if (error) {
+        var field = form.elements[error.field];
+        field.setAttribute('aria-invalid', 'true');
+        field.focus();
+        show('error', MESSAGES[error.code]);
+        return;
+      }
+
+      button.disabled = true;
+      show('info', 'שולחים…');
+      // text/plain avoids a CORS preflight, which Apps Script can't answer.
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(lead)
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (result) {
+          if (result && result.ok) {
+            form.reset();
+            show('success', 'תודה! קיבלנו את הפרטים ונחזור אליך בקרוב.');
+          } else {
+            show('error', MESSAGES[result && result.error] || MESSAGES.server_error);
+          }
+        })
+        .catch(function () { show('error', MESSAGES.network); })
+        .then(function () { button.disabled = false; });
+    });
+  });
+})();
+</script>
