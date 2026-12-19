@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/invite-link";
+import { AREA_COOKIE, AREA_COOKIE_MAX_AGE, areaOfPath } from "@/lib/areas";
 
 /**
  * Refreshes the Supabase session cookie on every request and guards routes:
@@ -53,6 +54,18 @@ export async function updateSession(request: NextRequest) {
     // Already signed in: honour a safe `next` (e.g. an invite link) or go home.
     const next = safeNextPath(request.nextUrl.searchParams.get("next"));
     return NextResponse.redirect(new URL(next, request.nextUrl.origin));
+  }
+
+  // EC-53: remember the area the user entered, so `/` (and the installed
+  // app) reopens it next time.
+  const area = user ? areaOfPath(pathname) : null;
+  if (area && request.cookies.get(AREA_COOKIE)?.value !== area) {
+    supabaseResponse.cookies.set(AREA_COOKIE, area, {
+      path: "/",
+      maxAge: AREA_COOKIE_MAX_AGE,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    });
   }
 
   return supabaseResponse;

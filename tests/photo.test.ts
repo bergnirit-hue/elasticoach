@@ -4,7 +4,7 @@ import {
   MAX_PHOTO_BYTES,
   beforePhotoPath,
   validatePhotoFile,
-} from "@/app/(app)/me/photo";
+} from "@/app/client/photo";
 
 describe("validatePhotoFile", () => {
   it("accepts a normal jpg/png/webp under the limit", () => {

@@ -133,7 +133,7 @@ export function parseStep(raw: unknown): Step | null {
  * never skip past an incomplete required step. With no (or an invalid) request
  * the user lands on their first incomplete required step, else on the optional
  * tail ("photo"). Returns "exit" when the user is fully onboarded and asked for
- * no specific step (→ /me).
+ * no specific step (→ /client).
  */
 export function resolveStep(
   requested: Step | null,

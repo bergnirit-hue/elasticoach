@@ -46,25 +46,25 @@ const STEPS: Omit<ChecklistStep, "done">[] = [
     id: "rules",
     title: "הגדרת חוקי מאמן",
     description: "כללי ברירת המחדל שהמערכת אוכפת: סוגי ארוחות, יעד מים, חלבון ואימונים.",
-    href: "/coach-rules",
+    href: "/coach/rules",
   },
   {
     id: "meals",
     title: "הוספת מנות לספרייה",
     description: "מנות חדשות נוספות לספרייה ישירות מתוך בונה התפריט.",
-    href: "/menus/new",
+    href: "/coach/menus/new",
   },
   {
     id: "menu",
     title: "פרסום תפריט",
     description: "תפריט נחשב מפורסם כשתאריך הפרסום שלו הוא היום או לפני כן.",
-    href: "/menus/new",
+    href: "/coach/menus/new",
   },
   {
     id: "invite",
     title: "הזמנת מתאמנת",
     description: "שיוך או הזמנה של מתאמנת ראשונה, כאן בעמוד המתאמנים.",
-    href: "/clients",
+    href: "/coach",
   },
 ];
 

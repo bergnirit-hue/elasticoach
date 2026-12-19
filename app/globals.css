@@ -26,6 +26,13 @@
   --ink-soft: #5a6676;
   --line: #e4e9f0;
 
+  /* EC-53: the coach area wears a dark "ink" rail, the client area a light
+     one, so it is always clear which area you are in. */
+  --rail: #16202e;
+  --rail-ink: #eaf0f7;
+  --rail-soft: #a7b4c5;
+  --rail-on: #25364b;
+
   /* Fixed accents — meaning-carrying, never themed per coach */
   --water: #19a7d6;
   --water-soft: color-mix(in srgb, var(--water) 12%, #fff);
@@ -63,6 +70,8 @@
     --ink: #eaf0f7;
     --ink-soft: #9aa7b8;
     --line: #273243;
+    --rail: #070c13;
+    --rail-on: #1b2635;
     --water-soft: color-mix(in srgb, var(--water) 24%, #0c131d);
     --shadow-card: 0 8px 26px -14px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
@@ -77,6 +86,8 @@
   --ink: #eaf0f7;
   --ink-soft: #9aa7b8;
   --line: #273243;
+  --rail: #070c13;
+  --rail-on: #1b2635;
   --water-soft: color-mix(in srgb, var(--water) 24%, #0c131d);
   --shadow-card: 0 8px 26px -14px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
@@ -100,6 +111,10 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-soft: var(--rail-soft);
+  --color-rail-on: var(--rail-on);
 
   --color-water: var(--water);
   --color-water-soft: var(--water-soft);

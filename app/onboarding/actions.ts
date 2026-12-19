@@ -104,8 +104,8 @@ export async function saveProfile(
     updated_at: new Date().toISOString(),
   });
   if (error) return { error: "לא הצלחנו לשמור. נסו שוב." };
-  revalidatePath("/me");
-  revalidatePath("/settings");
+  revalidatePath("/client");
+  revalidatePath("/client/settings");
   done();
 }
 
@@ -140,7 +140,7 @@ export async function signDeclaration(
 
 /**
  * Last step: re-check the required steps server-side (never trust the client
- * to have walked the wizard), stamp onboarding_completed_at once, go to /me.
+ * to have walked the wizard), stamp onboarding_completed_at once, go to /client.
  */
 export async function finishOnboarding(): Promise<StepState> {
   const { supabase, user } = await session();
@@ -158,5 +158,5 @@ export async function finishOnboarding(): Promise<StepState> {
     if (error) return { error: "לא הצלחנו לסיים. נסו שוב." };
   }
   revalidatePath("/", "layout");
-  redirect("/me");
+  redirect("/client");
 }

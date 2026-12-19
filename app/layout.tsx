@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Assistant, Secular_One } from "next/font/google";
 import "./globals.css";
 
@@ -21,6 +21,14 @@ const secular = Secular_One({
 export const metadata: Metadata = {
   title: "Elasticoach",
   description: "אפליקציית ליווי תזונה ואימון למאמנים ומתאמנים",
+  // EC-53: installable to the home screen (manifest in app/manifest.ts,
+  // apple-touch-icon from app/apple-icon.png).
+  appleWebApp: { capable: true, title: "Elasticoach", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1aa39c",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

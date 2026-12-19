@@ -23,7 +23,7 @@ export interface PendingInvite {
   coachName: string | null;
 }
 
-/** Row shape returned by the /me invites query (coach profile joined). */
+/** Row shape returned by the /client invites query (coach profile joined). */
 export interface InviteRow {
   id: string;
   coach_id: string;

@@ -76,7 +76,7 @@ export async function GET(request: Request) {
   // Keep `next`, so a retry from an invite link still ends up on the invite.
   const login = new URL("/login", origin);
   login.searchParams.set("error", "auth");
-  if (next !== "/me") login.searchParams.set("next", next);
+  if (next !== "/") login.searchParams.set("next", next);
   return NextResponse.redirect(login);
 }
 

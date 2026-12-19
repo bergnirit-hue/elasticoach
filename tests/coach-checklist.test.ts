@@ -21,10 +21,10 @@ describe("coachChecklist", () => {
     expect(s.steps.map((x) => x.id)).toEqual(["rules", "meals", "menu", "invite"]);
     expect(s.steps.every((x) => !x.done)).toBe(true);
     expect(s.steps.map((x) => x.href)).toEqual([
-      "/coach-rules",
-      "/menus/new",
-      "/menus/new",
-      "/clients",
+      "/coach/rules",
+      "/coach/menus/new",
+      "/coach/menus/new",
+      "/coach",
     ]);
     expect(s.doneCount).toBe(0);
     expect(s.total).toBe(4);

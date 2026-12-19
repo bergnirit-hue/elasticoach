@@ -13,11 +13,11 @@ import {
 /**
  * EC-48 — public join link `/join/<code>`.
  *
- * Deliberately OUTSIDE the `(app)` route group so the first-run gate there does
+ * Deliberately OUTSIDE the `/client` and `/coach` areas so the first-run gate there does
  * not intercept it; middleware lets `/join` through unauthenticated.
  *  - Not signed in → /login?next=/join/<code> (the magic link brings them back).
  *  - Signed in     → join_coach_by_code creates an 'invited' link (never
- *                    'active'), then /me, where the pending invite is accepted.
+ *                    'active'), then /client, where the pending invite is accepted.
  */
 export const dynamic = "force-dynamic";
 
@@ -69,7 +69,7 @@ export default async function JoinPage({
         {message}
       </p>
 
-      <Link href="/me" className="btn-brand p-3 text-center">
+      <Link href="/client" className="btn-brand p-3 text-center">
         למעקב שלי
       </Link>
     </main>

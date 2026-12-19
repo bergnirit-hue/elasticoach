@@ -1,7 +1,7 @@
 /**
  * EC-40 — the coach's in-app menu builder. This module holds the PURE,
  * DB-free validation of a menu draft so it is fully unit-testable (see
- * tests/menus-builder.test.ts). The server action (app/(app)/menus/actions.ts)
+ * tests/menus-builder.test.ts). The server action (app/coach/menus/actions.ts)
  * shapes FormData into a draft, validates it here, then writes it to Supabase.
  *
  * A menu, as built here, is:

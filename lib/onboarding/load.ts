@@ -13,7 +13,7 @@ export const CURRENT_VERSIONS = {
  * "unknown" and fail closed (keep the user in the wizard), because the gate
  * protects the consent requirement.
  *
- * `full: false` is the cheap variant for the (app) layout gate: it only checks
+ * `full: false` is the cheap variant for the client-area layout gate: it only checks
  * the CURRENT versions and skips settings / invites.
  */
 export async function loadOnboardingState(

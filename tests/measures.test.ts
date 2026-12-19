@@ -4,8 +4,8 @@ import {
   normalizeCircumferences,
   parseMeasureInput,
   weightDeltas,
-} from "@/app/(app)/me/measures";
-import { clampWater, waterPercent } from "@/app/(app)/me/water";
+} from "@/app/client/measures";
+import { clampWater, waterPercent } from "@/app/client/water";
 
 const blank = {
   weight: "",
