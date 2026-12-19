@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { resolveBrandFromEnv } from "@/lib/theme/brand";
-import { CoachBrandStyle } from "@/app/(app)/CoachBrandStyle";
-import { SignOutButton } from "@/app/(app)/_components/SignOutButton";
+import { CoachBrandStyle } from "@/app/_shell/CoachBrandStyle";
+import { SignOutButton } from "@/app/_shell/components/SignOutButton";
 
 /**
- * EC-27 — the onboarding wizard's shell. Lives OUTSIDE the (app) route group so
- * the (app) onboarding gate never redirects the wizard to itself. No app nav:
+ * EC-27 — the onboarding wizard's shell. Lives OUTSIDE the /client area so
+ * the client-area onboarding gate never redirects the wizard to itself. No app nav:
  * until onboarding is done there is nowhere else to go (only sign out).
  */
 export default async function OnboardingLayout({

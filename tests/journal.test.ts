@@ -4,7 +4,7 @@ import {
   MAX_MEAL_TEXT,
   cleanJournal,
   normalizeJournal,
-} from "@/app/(app)/me/journal";
+} from "@/app/client/journal";
 
 describe("normalizeJournal", () => {
   it("returns an empty journal for junk input", () => {

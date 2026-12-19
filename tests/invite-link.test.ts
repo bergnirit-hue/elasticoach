@@ -81,8 +81,8 @@ describe("EC-48 — join result handling", () => {
   });
 
   it("joined/already → /me (where the pending invite is accepted)", () => {
-    expect(joinOutcome("joined")).toEqual({ redirect: "/me" });
-    expect(joinOutcome("already")).toEqual({ redirect: "/me" });
+    expect(joinOutcome("joined")).toEqual({ redirect: "/client" });
+    expect(joinOutcome("already")).toEqual({ redirect: "/client" });
   });
 
   it("invalid/self/unknown → stay with a Hebrew message", () => {
@@ -100,7 +100,7 @@ describe("EC-48 — join result handling", () => {
 describe("EC-48 — safeNextPath (no open redirect)", () => {
   it("keeps same-origin relative paths", () => {
     expect(safeNextPath(`/join/${CODE}`)).toBe(`/join/${CODE}`);
-    expect(safeNextPath("/me?x=1")).toBe("/me?x=1");
+    expect(safeNextPath("/client?x=1")).toBe("/client?x=1");
   });
 
   it("falls back for anything that could leave the origin", () => {
@@ -118,12 +118,12 @@ describe("EC-48 — safeNextPath (no open redirect)", () => {
       undefined,
       42,
     ]) {
-      expect(safeNextPath(bad)).toBe("/me");
+      expect(safeNextPath(bad)).toBe("/");
     }
   });
 
   it("supports a custom fallback", () => {
-    expect(safeNextPath("//x", "/clients")).toBe("/clients");
+    expect(safeNextPath("//x", "/coach")).toBe("/coach");
   });
 });
 
@@ -145,9 +145,9 @@ describe("EC-48 — next survives login → magic link → callback", () => {
   });
 
   it("always has a query (the template appends &token_hash), default when unsafe", () => {
-    for (const n of [null, "/me", "//evil.com"]) {
+    for (const n of [null, "/", "//evil.com"]) {
       expect(authCallbackUrl("https://app.example/", n)).toBe(
-        "https://app.example/auth/callback?next=%2Fme",
+        "https://app.example/auth/callback?next=%2F",
       );
     }
   });
@@ -223,19 +223,19 @@ describe("EC-48 — next cookie fallback (redirect allowlist strips the query)",
   });
 
   it("clears the cookie for the default or an unsafe next", () => {
-    for (const n of [null, "/me", "//evil.com"]) {
+    for (const n of [null, "/", "//evil.com"]) {
       expect(nextCookie(n, true)).toContain("Max-Age=0");
     }
   });
 
   it("callback prefers the query, then the cookie, and re-validates both", () => {
     const enc = encodeURIComponent(`/join/${CODE}`);
-    expect(resolveCallbackNext("/settings", enc)).toBe("/settings");
+    expect(resolveCallbackNext("/client/settings", enc)).toBe("/client/settings");
     expect(resolveCallbackNext(null, enc)).toBe(`/join/${CODE}`);
     expect(resolveCallbackNext("", enc)).toBe(`/join/${CODE}`);
-    expect(resolveCallbackNext(null, undefined)).toBe("/me");
-    expect(resolveCallbackNext("//evil.com", enc)).toBe("/me");
-    expect(resolveCallbackNext(null, encodeURIComponent("//evil.com"))).toBe("/me");
-    expect(resolveCallbackNext(null, "%E0%A4%A")).toBe("/me"); // malformed
+    expect(resolveCallbackNext(null, undefined)).toBe("/");
+    expect(resolveCallbackNext("//evil.com", enc)).toBe("/");
+    expect(resolveCallbackNext(null, encodeURIComponent("//evil.com"))).toBe("/");
+    expect(resolveCallbackNext(null, "%E0%A4%A")).toBe("/"); // malformed
   });
 });

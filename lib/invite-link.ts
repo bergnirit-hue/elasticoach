@@ -53,16 +53,16 @@ export function parseJoinResult(raw: unknown): JoinResult | null {
 
 /**
  * Where the join page sends the user. Success (new or existing link) goes to
- * `/me`, where the pending invite is shown (or onboarding, which shows it).
+ * `/client`, where the pending invite is shown (or onboarding, which shows it).
  * Failures stay on the join page with a friendly message.
  */
 export function joinOutcome(
   result: JoinResult | null,
-): { redirect: "/me" } | { message: string } {
+): { redirect: "/client" } | { message: string } {
   switch (result) {
     case "joined":
     case "already":
-      return { redirect: "/me" };
+      return { redirect: "/client" };
     case "self":
       return {
         message:
@@ -83,7 +83,7 @@ export function joinOutcome(
  * so `next` can never become an open redirect. Rejects protocol-relative
  * (`//host`) and backslash tricks (`/\host`, which browsers treat as `//host`).
  */
-export function safeNextPath(raw: unknown, fallback = "/me"): string {
+export function safeNextPath(raw: unknown, fallback = "/"): string {
   if (typeof raw !== "string") return fallback;
   if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
   if (raw.includes("\\")) return fallback;
@@ -110,7 +110,7 @@ export const NEXT_COOKIE = "ec_next";
 export function nextCookie(next: unknown, secure: boolean): string {
   const safe = safeNextPath(next);
   const attrs = `Path=/auth/callback; SameSite=Lax${secure ? "; Secure" : ""}`;
-  return safe === "/me"
+  return safe === "/"
     ? `${NEXT_COOKIE}=; Max-Age=0; ${attrs}`
     : `${NEXT_COOKIE}=${encodeURIComponent(safe)}; Max-Age=3600; ${attrs}`;
 }
@@ -121,11 +121,11 @@ export function resolveCallbackNext(
   cookieNext: string | undefined,
 ): string {
   if (queryNext) return safeNextPath(queryNext);
-  if (!cookieNext) return "/me";
+  if (!cookieNext) return "/";
   try {
     return safeNextPath(decodeURIComponent(cookieNext));
   } catch {
-    return "/me";
+    return "/";
   }
 }
 

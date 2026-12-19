@@ -3,7 +3,7 @@
  *
  * A feedback row targets either the whole day (meal_key = null) or one eating
  * journal slot. The slot keys mirror the client's day tracker
- * (app/(app)/me/DayTracker.tsx) so feedback lines up with what the client sees.
+ * (app/client/DayTracker.tsx) so feedback lines up with what the client sees.
  */
 
 export interface Feedback {
@@ -90,7 +90,7 @@ export function unseenIds(rows: Feedback[]): string[] {
 
 /**
  * Feedback meal_key → the client journal's meal `type`
- * (app/(app)/me/journal.ts). The keys match except the snack slot, which the
+ * (app/client/journal.ts). The keys match except the snack slot, which the
  * journal calls "snack". "notes" is the feelings textarea, not a meal.
  */
 const MEAL_KEY_TO_JOURNAL_TYPE: Record<string, string> = {

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { WaterGoalField } from "@/app/(app)/settings/WaterGoalField";
-import { uploadMeasurePhoto } from "@/app/(app)/me/actions";
-import { validatePhotoFile } from "@/app/(app)/me/photo";
-import { respondToInvite, type InviteActionState } from "@/app/(app)/me/inviteActions";
+import { WaterGoalField } from "@/app/client/settings/WaterGoalField";
+import { uploadMeasurePhoto } from "@/app/client/actions";
+import { validatePhotoFile } from "@/app/client/photo";
+import { respondToInvite, type InviteActionState } from "@/app/client/inviteActions";
 import { coachLabel, type PendingInvite } from "@/lib/invites";
 import { PROFILE_LIMITS, ageFromBirthYear } from "@/lib/onboarding/steps";
 import {

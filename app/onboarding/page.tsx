@@ -58,7 +58,7 @@ export default async function OnboardingPage({
   }
 
   const step = resolveStep(parseStep(sp.step), state, CURRENT_VERSIONS);
-  if (step === "exit") redirect("/me");
+  if (step === "exit") redirect("/client");
 
   const steps = visibleSteps(state);
   const index = steps.indexOf(step);
