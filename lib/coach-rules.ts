@@ -5,23 +5,10 @@
  * nullable: null means "not set here — inherit".
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { MEAL_TYPES, MEAL_TYPE_LABELS, type MealType } from "@/lib/menus/types";
 
-export const MEAL_TYPES = [
-  "breakfast",
-  "lunch-carb",
-  "lunch-protein",
-  "dinner",
-  "snack",
-] as const;
-export type MealType = (typeof MEAL_TYPES)[number];
-
-export const MEAL_TYPE_LABELS: Record<MealType, string> = {
-  breakfast: "ארוחת בוקר",
-  "lunch-carb": "ארוחת צהריים — פחמימה",
-  "lunch-protein": "ארוחת צהריים — חלבון",
-  dinner: "ארוחת ערב",
-  snack: "נשנוש",
-};
+// EC-58: meal types are defined once, in lib/menus/types.ts.
+export { MEAL_TYPES, MEAL_TYPE_LABELS, type MealType };
 
 export const NOTES_MAX_LENGTH = 1000;
 
@@ -37,6 +24,8 @@ export interface CoachRuleFields {
 
 export interface CoachRulesRow extends CoachRuleFields {
   id: string;
+  /** EC-58: rules belong to a program; coach_id is the author. */
+  program_id: string;
   coach_id: string;
   client_id: string | null;
 }
@@ -56,17 +45,17 @@ export const EMPTY_RULES: EffectiveRules = {
 const RULE_KEYS = Object.keys(EMPTY_RULES) as (keyof CoachRuleFields)[];
 
 /**
- * Layer the client override over the coach default, field by field: a non-null
- * override field wins, otherwise the default's value is used. Rows belonging to
- * another coach or another client are ignored, so it is safe to pass whatever
+ * Layer the client override over the program default, field by field: a
+ * non-null override field wins, otherwise the default's value is used. Rows of
+ * another program or another client are ignored, so it is safe to pass whatever
  * the (RLS-filtered) query returned.
  */
 export function resolveEffectiveRules(
   rows: CoachRulesRow[],
-  coachId: string,
+  programId: string,
   clientId?: string | null,
 ): EffectiveRules {
-  const mine = rows.filter((r) => r.coach_id === coachId);
+  const mine = rows.filter((r) => r.program_id === programId);
   const base = mine.find((r) => r.client_id === null);
   const override = clientId
     ? mine.find((r) => r.client_id === clientId)
@@ -202,18 +191,18 @@ export function parseRulesForm(input: {
 // ---------------------------------------------------------------------------
 
 const COLUMNS =
-  "id, coach_id, client_id, allowed_meal_types, forbidden_meal_tags, water_goal_ml, protein_goal_g, weekly_workout_goal, notes";
+  "id, program_id, coach_id, client_id, allowed_meal_types, forbidden_meal_tags, water_goal_ml, protein_goal_g, weekly_workout_goal, notes";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The coach's default row plus, if given, the override for one client. */
+/** The program's default row plus, if given, the override for one client. */
 export async function getCoachRuleRows(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
   clientId?: string | null,
 ): Promise<CoachRulesRow[]> {
-  let query = supabase.from("coach_rules").select(COLUMNS).eq("coach_id", coachId);
+  let query = supabase.from("coach_rules").select(COLUMNS).eq("program_id", programId);
   // `clientId` is interpolated into a PostgREST `.or()` filter string, so only
   // a validated UUID is ever passed through; anything else falls back to the
   // coach-default query (RLS scopes the result either way).
@@ -226,12 +215,12 @@ export async function getCoachRuleRows(
   return (data ?? []) as CoachRulesRow[];
 }
 
-/** Effective rules of `coachId` as they apply to `clientId` (or the default). */
+/** Effective rules of a program as they apply to `clientId` (or the default). */
 export async function getEffectiveRules(
   supabase: SupabaseClient,
-  coachId: string,
+  programId: string,
   clientId?: string | null,
 ): Promise<EffectiveRules> {
-  const rows = await getCoachRuleRows(supabase, coachId, clientId);
-  return resolveEffectiveRules(rows, coachId, clientId);
+  const rows = await getCoachRuleRows(supabase, programId, clientId);
+  return resolveEffectiveRules(rows, programId, clientId);
 }

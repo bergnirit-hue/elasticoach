@@ -7,14 +7,11 @@
  * reads those too, so no data is lost and no migration is needed.
  */
 
-export const MEAL_TYPES = [
-  { key: "breakfast", label: "בוקר" },
-  { key: "lunch", label: "צהריים" },
-  { key: "dinner", label: "ערב" },
-  { key: "snack", label: "ביניים" },
-] as const;
+import { MEAL_SLOTS, type MealSlot } from "@/lib/menus/types";
 
-export type MealType = (typeof MEAL_TYPES)[number]["key"];
+/** The journal's meal kinds are the shared meal slots (EC-58: one definition). */
+export const MEAL_TYPES = MEAL_SLOTS;
+export type MealType = MealSlot;
 
 export const MOODS = [
   { value: 1, emoji: "😞", label: "קשה" },

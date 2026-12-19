@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { myProgramId } from "@/lib/programs";
 import { coachChecklist } from "@/lib/coach-checklist";
 import { checklistHiddenCookie, loadChecklistFacts } from "./checklistData";
 import { hideCoachChecklist, showCoachChecklist } from "./checklistActions";
@@ -17,7 +18,7 @@ import { hideCoachChecklist, showCoachChecklist } from "./checklistActions";
  */
 export async function CoachChecklist({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const facts = await loadChecklistFacts(supabase, userId);
+  const facts = await loadChecklistFacts(supabase, userId, await myProgramId(supabase));
   if (!facts) return null;
 
   const state = coachChecklist(facts);

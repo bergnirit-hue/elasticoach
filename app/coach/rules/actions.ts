@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { myProgramId } from "@/lib/programs";
 import { parseRulesForm } from "@/lib/coach-rules";
 
 export interface SaveRulesState {
@@ -27,16 +28,17 @@ export async function saveCoachRules(
 
   const parsed = parseRulesForm(formData);
   if (!parsed.ok) return { error: parsed.error };
+  const programId = await myProgramId(supabase);
 
   if (clientId) {
     // RLS also enforces this; checking here gives a readable error.
-    const { data: link } = await supabase
-      .from("coach_client")
+    const { data: enrolled } = await supabase
+      .from("enrollments")
       .select("id")
-      .eq("coach_id", user.id)
+      .eq("program_id", programId)
       .eq("client_id", clientId)
       .maybeSingle();
-    if (!link) return { error: "המתאמן/ת אינם משויכים אליך" };
+    if (!enrolled) return { error: "המתאמן/ת אינם משויכים אליך" };
   }
 
   // The default/override uniqueness is enforced by partial unique indexes, which
@@ -44,7 +46,7 @@ export async function saveCoachRules(
   let existing = supabase
     .from("coach_rules")
     .select("id")
-    .eq("coach_id", user.id);
+    .eq("program_id", programId);
   existing = clientId
     ? existing.eq("client_id", clientId)
     : existing.is("client_id", null);
@@ -56,7 +58,7 @@ export async function saveCoachRules(
     ? await supabase.from("coach_rules").update(values).eq("id", row.id)
     : await supabase
         .from("coach_rules")
-        .insert({ ...values, coach_id: user.id, client_id: clientId });
+        .insert({ ...values, coach_id: user.id, program_id: programId, client_id: clientId });
   if (error) return { error: "השמירה נכשלה, נסו שוב" };
 
   revalidatePath("/coach/rules");
@@ -77,7 +79,7 @@ export async function deleteClientOverride(formData: FormData) {
   await supabase
     .from("coach_rules")
     .delete()
-    .eq("coach_id", user.id)
+    .eq("program_id", await myProgramId(supabase))
     .eq("client_id", clientId);
 
   revalidatePath("/coach/rules");

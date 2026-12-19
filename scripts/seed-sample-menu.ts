@@ -32,9 +32,28 @@ async function main(): Promise<void> {
     auth: { persistSession: false },
   });
 
+  // EC-58: menus belong to the coach's default program (created the first
+  // time she opens the coach area).
+  const { data: seats } = await supabase
+    .from("business_members")
+    .select("business_id")
+    .eq("user_id", coachId)
+    .eq("role", "admin");
+  const { data: program } = await supabase
+    .from("programs")
+    .select("id")
+    .eq("is_default", true)
+    .in("business_id", (seats ?? []).map((s) => s.business_id as string))
+    .limit(1)
+    .maybeSingle();
+  if (!program) {
+    throw new Error("No default program for this coach. Open the coach area once first.");
+  }
+
   const summary = await importMenus(
     supabase as unknown as MinimalSupabase,
     coachId,
+    program.id as string,
     SAMPLE_MENU,
   );
   console.log("Seeded sample menu:", summary);

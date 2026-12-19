@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { createClient } from "@/lib/supabase/server";
-import { coachIdsOf, type Relationship } from "@/lib/roles";
+import { activeProgramOf } from "@/lib/programs";
 import {
   effectivePolicy,
   type AvailabilityMenu,
@@ -17,10 +17,10 @@ const emptyPlan = (policy: MenuPolicy): DailyPlan =>
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 export interface DailyPlanLoad {
-  /** Whether the client has at least one active coach. */
+  /** Whether the client has an active enrollment (EC-58). */
   hasCoach: boolean;
-  /** The coach whose menus are shown (the first active coach), if any. */
-  coachId: string | null;
+  /** The program whose menus are shown (her active enrollment), if any. */
+  programId: string | null;
   policy: MenuPolicy;
   /** The built plan. `slots` is empty when no menu is available for the date. */
   plan: DailyPlan;
@@ -60,7 +60,7 @@ interface MenuRow {
  *
  * All availability/swap logic lives in `buildDailyPlan` (EC-13) on top of the
  * EC-12 engine; this function only fetches. RLS already restricts the client to
- * menus/meals a coach who actively coaches them has published on/before today,
+ * menus/meals of a program she is actively enrolled in, published on/before today,
  * and to their own picks — so the result is safe to render and to validate a
  * swap against.
  */
@@ -69,30 +69,32 @@ export async function loadDailyPlan(
   userId: string,
   date: string,
 ): Promise<DailyPlanLoad> {
-  // 1. The client's first active coach.
-  const { data: rels } = await supabase
-    .from("coach_client")
-    .select("coach_id, client_id, status");
-  const coachId = coachIdsOf((rels ?? []) as Relationship[], userId)[0] ?? null;
+  // 1. EC-58: the menu comes from the program of her active enrollment, not
+  //    from "the first active coach".
+  const programId = await activeProgramOf(supabase, userId);
 
-  if (!coachId) {
-    return { hasCoach: false, coachId: null, policy: "fixed", plan: emptyPlan("fixed") };
+  if (!programId) {
+    return { hasCoach: false, programId: null, policy: "fixed", plan: emptyPlan("fixed") };
   }
 
   // 2. Policy, menus (+meals), and saved picks — in parallel.
-  const [{ data: coachPol }, { data: clientPol }, { data: menuRows }, { data: dayRow }] =
+  const [{ data: programPol }, { data: clientPol }, { data: menuRows }, { data: dayRow }] =
     await Promise.all([
-      supabase.from("coach_menu_policy").select("policy").eq("coach_id", coachId).maybeSingle(),
+      supabase
+        .from("program_menu_policy")
+        .select("policy")
+        .eq("program_id", programId)
+        .maybeSingle(),
       supabase
         .from("client_menu_policy")
         .select("policy")
-        .eq("coach_id", coachId)
+        .eq("program_id", programId)
         .eq("client_id", userId)
         .maybeSingle(),
       supabase
         .from("menu")
         .select("id, publish_date, menu_meal(meal_id, meal_library(id, type, text, recipe_url))")
-        .eq("coach_id", coachId),
+        .eq("program_id", programId),
       supabase
         .from("days")
         .select("menu_picks")
@@ -102,7 +104,7 @@ export async function loadDailyPlan(
     ]);
 
   const policy = effectivePolicy(
-    (coachPol?.policy ?? null) as MenuPolicy | null,
+    (programPol?.policy ?? null) as MenuPolicy | null,
     (clientPol?.policy ?? null) as MenuPolicy | null,
   );
 
@@ -136,5 +138,5 @@ export async function loadDailyPlan(
     picks: toPicks(dayRow?.menu_picks),
   });
 
-  return { hasCoach: true, coachId, policy, plan };
+  return { hasCoach: true, programId, policy, plan };
 }
